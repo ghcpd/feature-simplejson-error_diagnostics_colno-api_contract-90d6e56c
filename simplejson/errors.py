@@ -6,25 +6,22 @@ __all__ = ['JSONDecodeError']
 def linecol(doc, pos):
     """Compute line number and column offset for a position in a document.
 
-    Returns (lineno, colno) where lineno is 1-based and colno is the
-    0-based offset from the start of the line. This makes colno
-    consistent with pos (both are 0-based offsets suitable for slicing).
+    Returns (lineno, colno) where lineno and colno are both 1-based.
     """
     lineno = doc.count('\n', 0, pos) + 1
     if lineno == 1:
-        colno = pos
+        colno = pos + 1
     else:
-        colno = pos - doc.rindex('\n', 0, pos) - 1
+        colno = pos - doc.rindex('\n', 0, pos)
     return lineno, colno
 
 
 def _format_char_position(pos):
     """Format a character position for display.
 
-    Uses 1-based indexing for consistency with line and column numbers,
-    which are also 1-based in error messages.
+    Uses the 0-based index exposed by JSONDecodeError.pos.
     """
-    return pos + 1
+    return pos
 
 
 def _extract_error_line(doc, pos):
@@ -47,15 +44,12 @@ def _extract_error_line(doc, pos):
 def errmsg(msg, doc, pos, end=None):
     lineno, colno = linecol(doc, pos)
     msg = msg.replace('%r', repr(doc[pos:pos + 1]))
-    # Display columns as 1-based for human readability
-    display_col = colno + 1
     if end is None:
         fmt = '%s: line %d column %d (char %d)'
-        return fmt % (msg, lineno, display_col, _format_char_position(pos))
+        return fmt % (msg, lineno, colno, _format_char_position(pos))
     endlineno, endcolno = linecol(doc, end)
-    end_display_col = endcolno + 1
     fmt = '%s: line %d column %d - line %d column %d (char %d - %d)'
-    return fmt % (msg, lineno, display_col, endlineno, end_display_col,
+    return fmt % (msg, lineno, colno, endlineno, endcolno,
                   _format_char_position(pos), _format_char_position(end))
 
 
@@ -67,9 +61,9 @@ class JSONDecodeError(ValueError):
     pos: The start index of doc where parsing failed (0-based)
     end: The end index of doc where parsing failed (may be None)
     lineno: The line corresponding to pos (1-based)
-    colno: The column offset corresponding to pos (0-based)
+    colno: The column corresponding to pos (1-based)
     endlineno: The line corresponding to end (may be None, 1-based)
-    endcolno: The column offset corresponding to end (may be None, 0-based)
+    endcolno: The column corresponding to end (may be None, 1-based)
 
     """
     # Note that this exception is used from _speedups
