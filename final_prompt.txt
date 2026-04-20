@@ -1,0 +1,50 @@
+You are an expert software engineer working in a repository to fix a reported issue.
+
+Your task is to read the issue description, inspect the relevant source code, and implement the smallest correct patch.
+
+## Repository
+- Repo: simplejson/simplejson
+- Local repo: /tmp/bugbash_feature-simplejson-error_diagnostics_colno-api_contract-90d6e56c_claude-sonnet-4.6_6qofbcc4/repo  (read & edit files here)
+- Docker container: bugbash-e5935883  (test here, repo mounted at /repo)
+
+## Problem Statement
+## Column numbers in parse errors seem wrong after upgrading
+
+Hi, I recently upgraded simplejson and now my error-handling code is broken. I catch JSON parse errors and use the column number from the exception to highlight the problem spot in our web-based config editor. Since the upgrade, the highlight is always one character off to the left.
+
+Basically, when I parse invalid JSON and look at the column number on the exception, the value I get back seems to be shifted. For example, if I try to decode something that has garbage right at the start of a new line, I used to get column 1 for that position, but now I'm getting column 0 instead. Column 0 doesn't make any sense to me — columns should start at 1 like they do in every text editor I've ever used.
+
+The strange thing is the error *message* still looks correct when I print it. It says something like "line 2 column 1" in the text. But when I grab the column number attribute directly from the exception object to use in my code, it gives me 0 instead of 1. So the message and the actual data disagree, which is really confusing.
+
+I noticed this because our config editor started putting the error cursor at the wrong spot — always one character before where the actual problem is. It took me a while to figure out it was coming from simplejson because I assumed our editor code was the problem.
+
+I'm not sure if this is an intentional change or a bug. Maybe something got mixed up with zero-based vs one-based numbering during some refactoring? Or maybe a dependency update changed something? In any case, it's a breaking change for anyone relying on the column number from parse errors.
+
+**Python 3.11, simplejson installed via pip, running on Debian 12**
+
+## Setup (if needed)
+```bash
+docker exec bugbash-e5935883 bash -c "cd /repo && pip install -e ."
+```
+
+## Testing
+Files are bind-mounted — edits in /tmp/bugbash_feature-simplejson-error_diagnostics_colno-api_contract-90d6e56c_claude-sonnet-4.6_6qofbcc4/repo are immediately visible
+in the container. No sync step is needed.
+```bash
+docker exec bugbash-e5935883 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_errors.py::TestErrors::test_decode_error simplejson/tests/test_errors.py::TestErrors::test_scan_error simplejson/tests/test_fail.py::TestFail::test_array_decoder_issue46 -xvs"
+```
+
+## Workflow
+1. **Explore**: Read and explore the source code at /tmp/bugbash_feature-simplejson-error_diagnostics_colno-api_contract-90d6e56c_claude-sonnet-4.6_6qofbcc4/repo.
+   Do NOT read test files (anything under `tests/`, `test/`, or files starting with `test_`). Locate the bug from the issue description and source code logic, not from test expectations.
+2. **Root Cause**: Analyze the problem statement to identify the root cause.
+3. **Fix the Bug**: Edit the necessary files in /tmp/bugbash_feature-simplejson-error_diagnostics_colno-api_contract-90d6e56c_claude-sonnet-4.6_6qofbcc4/repo.
+4. **Validate**: Run tests to confirm your fix works and nothing else breaks:
+   docker exec bugbash-e5935883 bash -c "cd /repo && python3 -m pytest simplejson/tests/test_errors.py::TestErrors::test_decode_error simplejson/tests/test_errors.py::TestErrors::test_scan_error simplejson/tests/test_fail.py::TestFail::test_array_decoder_issue46 -xvs"
+5. **Iterate** until all tests pass.
+6. **Final Patch**: Run `cd /tmp/bugbash_feature-simplejson-error_diagnostics_colno-api_contract-90d6e56c_claude-sonnet-4.6_6qofbcc4/repo && git diff` to output the final patch.
+
+IMPORTANT:
+- Only modify files necessary to fix the bug.
+- Do NOT refactor or change unrelated code.
+- Ensure ALL existing tests still pass.
